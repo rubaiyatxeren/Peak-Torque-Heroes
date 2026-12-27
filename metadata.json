@@ -1,0 +1,6 @@
+{
+  "name": "PeakTorque",
+  "description": "High-speed physics hill-climbing racing game with multiple vehicles, terrains, upgrades, custom vehicle leveling, challenges, and smooth touch controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

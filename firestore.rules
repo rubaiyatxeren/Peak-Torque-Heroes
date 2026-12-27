@@ -1,0 +1,384 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default Deny All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-Z0-9]{6}$');
+    }
+
+    function isShortString(val) {
+      return val is string && val.size() >= 1 && val.size() <= 64;
+    }
+
+    function isOptionalShortString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidPower(val) {
+      return val is string && val in ['laser', 'fire', 'plasma', 'nova'];
+    }
+
+    function isValidPowerSlot(val) {
+      return val is string && val in ['vehicle', 'character'];
+    }
+
+    function isValidRacerStatus(val) {
+      return val is string && val in ['waiting', 'racing', 'crashed'];
+    }
+
+    function isValidGuestStatus(val) {
+      return val is string && val in ['empty', 'waiting', 'racing', 'crashed'];
+    }
+
+    function isValidRoomStatus(val) {
+      return val is string && val in ['lobby', 'racing', 'finished', 'expired'];
+    }
+
+    function isValidPlayerSave(data, userId) {
+      let requiredKeys = [
+        'ownerId',
+        'version',
+        'coins',
+        'selectedVehicle',
+        'selectedMap',
+        'selectedPower',
+        'selectedCharacter',
+        'activePowerSlot',
+        'muted',
+        'settings',
+        'unlockedMaps',
+        'unlockedCharacters',
+        'vehicles',
+        'bestByMap',
+        'stats',
+        'claimedChallenges',
+        'bestSingleRun',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.version is int
+        && data.version >= 1
+        && data.version <= 10
+        && data.coins is number
+        && data.coins >= 0
+        && data.coins <= 1000000000
+        && isShortString(data.selectedVehicle)
+        && isShortString(data.selectedMap)
+        && isValidPower(data.selectedPower)
+        && isShortString(data.selectedCharacter)
+        && isValidPowerSlot(data.activePowerSlot)
+        && data.muted is bool
+        && data.settings is map
+        && data.settings.size() <= 20
+        && data.unlockedMaps is map
+        && data.unlockedMaps.size() <= 140
+        && data.unlockedCharacters is map
+        && data.unlockedCharacters.size() <= 140
+        && data.vehicles is map
+        && data.vehicles.size() <= 140
+        && data.bestByMap is map
+        && data.bestByMap.size() <= 140
+        && data.stats is map
+        && data.stats.size() <= 20
+        && data.claimedChallenges is map
+        && data.claimedChallenges.size() <= 120
+        && data.bestSingleRun is map
+        && data.bestSingleRun.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRaceRoom(data, roomCode) {
+      let requiredKeys = [
+        'roomCode',
+        'hostUid',
+        'hostName',
+        'hostVehicle',
+        'hostCharacter',
+        'hostDistance',
+        'hostY',
+        'hostAngle',
+        'hostSpeed',
+        'hostStatus',
+        'guestUid',
+        'guestName',
+        'guestVehicle',
+        'guestCharacter',
+        'guestDistance',
+        'guestY',
+        'guestAngle',
+        'guestSpeed',
+        'guestStatus',
+        'mapId',
+        'status',
+        'raceSeq',
+        'expiresAtMs',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && data.roomCode == roomCode
+        && isValidRoomCode(data.roomCode)
+        && isValidId(data.hostUid)
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 40
+        && data.hostVehicle is string && data.hostVehicle.size() >= 1 && data.hostVehicle.size() <= 40
+        && data.hostCharacter is string && data.hostCharacter.size() >= 1 && data.hostCharacter.size() <= 40
+        && data.hostDistance is number && data.hostDistance >= 0 && data.hostDistance <= 1000000
+        && data.hostY is number && data.hostY >= -100 && data.hostY <= 10000
+        && data.hostAngle is number && data.hostAngle >= -10000 && data.hostAngle <= 10000
+        && data.hostSpeed is number && data.hostSpeed >= 0 && data.hostSpeed <= 500
+        && isValidRacerStatus(data.hostStatus)
+        && isOptionalShortString(data.guestUid, 128)
+        && isOptionalShortString(data.guestName, 40)
+        && isOptionalShortString(data.guestVehicle, 40)
+        && isOptionalShortString(data.guestCharacter, 40)
+        && data.guestDistance is number && data.guestDistance >= 0 && data.guestDistance <= 1000000
+        && data.guestY is number && data.guestY >= -100 && data.guestY <= 10000
+        && data.guestAngle is number && data.guestAngle >= -10000 && data.guestAngle <= 10000
+        && data.guestSpeed is number && data.guestSpeed >= 0 && data.guestSpeed <= 500
+        && isValidGuestStatus(data.guestStatus)
+        && data.mapId is string && data.mapId.size() >= 1 && data.mapId.size() <= 40
+        && isValidRoomStatus(data.status)
+        && data.raceSeq is int && data.raceSeq >= 0 && data.raceSeq <= 1000000
+        && data.expiresAtMs is number && data.expiresAtMs >= 0 && data.expiresAtMs <= 9999999999999
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /playerSaves/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPlayerSave(request.resource.data, userId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && resource != null
+        && isValidPlayerSave(request.resource.data, userId)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'version',
+          'coins',
+          'selectedVehicle',
+          'selectedMap',
+          'selectedPower',
+          'selectedCharacter',
+          'activePowerSlot',
+          'muted',
+          'settings',
+          'unlockedMaps',
+          'unlockedCharacters',
+          'vehicles',
+          'bestByMap',
+          'stats',
+          'claimedChallenges',
+          'bestSingleRun',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    match /raceRooms/{roomCode} {
+      // Signed-in verified users can look up a room by exact 6-char invite code (never list/scrape rooms)
+      allow get: if isValidRoomCode(roomCode) && isVerifiedUser();
+      allow list: if false;
+
+      allow create: if isValidRoomCode(roomCode)
+        && isVerifiedUser()
+        && isValidRaceRoom(request.resource.data, roomCode)
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.guestUid == ''
+        && request.resource.data.guestStatus == 'empty'
+        && request.resource.data.status == 'lobby'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isValidRoomCode(roomCode)
+        && isVerifiedUser()
+        && resource != null
+        && isValidRaceRoom(request.resource.data, roomCode)
+        && request.resource.data.roomCode == resource.data.roomCode
+        && request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && (
+          // Tier 1: Host updates host fields, map, status, raceSeq, expiresAtMs
+          (
+            request.auth.uid == resource.data.hostUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'hostName',
+              'hostVehicle',
+              'hostCharacter',
+              'hostDistance',
+              'hostY',
+              'hostAngle',
+              'hostSpeed',
+              'hostStatus',
+              'mapId',
+              'status',
+              'raceSeq',
+              'expiresAtMs',
+              'updatedAt'
+            ])
+          )
+          // Tier 2a: Joined Guest updates guest fields, status, raceSeq
+          || (
+            resource.data.guestUid == request.auth.uid
+            && resource.data.status != 'expired'
+            && request.resource.data.guestUid == resource.data.guestUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'guestName',
+              'guestVehicle',
+              'guestCharacter',
+              'guestDistance',
+              'guestY',
+              'guestAngle',
+              'guestSpeed',
+              'guestStatus',
+              'status',
+              'raceSeq',
+              'updatedAt'
+            ])
+          )
+          // Tier 2b: Joined Guest leaves room and frees slot cleanly
+          || (
+            resource.data.guestUid == request.auth.uid
+            && request.resource.data.guestUid == ''
+            && request.resource.data.guestName == ''
+            && request.resource.data.guestVehicle == ''
+            && request.resource.data.guestCharacter == ''
+            && request.resource.data.guestStatus == 'empty'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'guestUid',
+              'guestName',
+              'guestVehicle',
+              'guestCharacter',
+              'guestDistance',
+              'guestY',
+              'guestAngle',
+              'guestSpeed',
+              'guestStatus',
+              'status',
+              'updatedAt'
+            ])
+          )
+          // Tier 3: New Guest atomically claims empty guest slot on an active (non-expired) room
+          || (
+            resource.data.guestUid == ''
+            && resource.data.status != 'expired'
+            && request.auth.uid != resource.data.hostUid
+            && request.resource.data.guestUid == request.auth.uid
+            && request.resource.data.guestStatus == 'waiting'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'guestUid',
+              'guestName',
+              'guestVehicle',
+              'guestCharacter',
+              'guestDistance',
+              'guestY',
+              'guestAngle',
+              'guestSpeed',
+              'guestStatus',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidRoomCode(roomCode)
+        && isVerifiedUser()
+        && resource != null
+        && resource.data.hostUid == request.auth.uid;
+
+      function isRoomMember() {
+        let roomData = get(/databases/$(database)/documents/raceRooms/$(roomCode)).data;
+        return roomData != null
+          && roomData.status != 'expired'
+          && (roomData.hostUid == request.auth.uid || roomData.guestUid == request.auth.uid);
+      }
+
+      function isValidSignal(data) {
+        let requiredKeys = [
+          'senderUid',
+          'role',
+          'type',
+          'payload',
+          'sessionId',
+          'createdAt'
+        ];
+        let roomData = get(/databases/$(database)/documents/raceRooms/$(roomCode)).data;
+        return roomData != null
+          && roomData.status != 'expired'
+          && data.keys().hasAll(requiredKeys)
+          && data.keys().hasOnly(requiredKeys)
+          && data.senderUid == request.auth.uid
+          && data.role is string && data.role in ['host', 'guest']
+          && (
+            (data.role == 'host' && roomData.hostUid == request.auth.uid)
+            || (data.role == 'guest' && roomData.guestUid == request.auth.uid)
+          )
+          && data.type is string && data.type in ['offer', 'answer', 'ice', 'hangup', 'mic']
+          && data.payload is string && data.payload.size() <= 8192
+          && data.sessionId is string && data.sessionId.size() >= 1 && data.sessionId.size() <= 64
+          && data.createdAt == request.time;
+      }
+
+      match /signals/{signalId} {
+        allow get: if isValidRoomCode(roomCode)
+          && isValidId(signalId)
+          && isVerifiedUser()
+          && isRoomMember();
+
+        allow list: if isValidRoomCode(roomCode)
+          && isVerifiedUser()
+          && isRoomMember()
+          && request.query.limit != null
+          && request.query.limit <= 100;
+
+        allow create: if isValidRoomCode(roomCode)
+          && isValidId(signalId)
+          && isVerifiedUser()
+          && isValidSignal(request.resource.data);
+
+        allow update: if false;
+
+        allow delete: if isValidRoomCode(roomCode)
+          && isValidId(signalId)
+          && isVerifiedUser()
+          && isRoomMember();
+      }
+    }
+  }
+}

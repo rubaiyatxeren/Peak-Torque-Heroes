@@ -1,0 +1,217 @@
+{
+  "entities": {
+    "PlayerSave": {
+      "title": "PlayerSave",
+      "description": "Cloud-synced PeakTorque progress for an authenticated Google player.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this save document"
+        },
+        "version": {
+          "type": "number",
+          "description": "Save schema version integer"
+        },
+        "coins": {
+          "type": "number",
+          "description": "Current player coin balance"
+        },
+        "selectedVehicle": {
+          "type": "string",
+          "description": "Equipped vehicle identifier"
+        },
+        "selectedMap": {
+          "type": "string",
+          "description": "Equipped map identifier"
+        },
+        "selectedPower": {
+          "type": "string",
+          "description": "Equipped vehicle weapon power type"
+        },
+        "selectedCharacter": {
+          "type": "string",
+          "description": "Equipped hero character identifier"
+        },
+        "activePowerSlot": {
+          "type": "string",
+          "description": "Active combat slot: vehicle or character"
+        },
+        "muted": {
+          "type": "boolean",
+          "description": "Audio mute state"
+        },
+        "settings": {
+          "type": "object",
+          "description": "Player graphics, controls, FPS, and audio preferences"
+        },
+        "unlockedMaps": {
+          "type": "object",
+          "description": "Map unlock flags keyed by map ID"
+        },
+        "unlockedCharacters": {
+          "type": "object",
+          "description": "Character unlock flags keyed by character ID"
+        },
+        "vehicles": {
+          "type": "object",
+          "description": "Per-vehicle unlock, upgrade levels, XP, and records keyed by vehicle ID"
+        },
+        "bestByMap": {
+          "type": "object",
+          "description": "Best distance in meters keyed by map ID"
+        },
+        "stats": {
+          "type": "object",
+          "description": "Lifetime player statistics"
+        },
+        "claimedChallenges": {
+          "type": "object",
+          "description": "Claimed challenge flags keyed by challenge ID"
+        },
+        "bestSingleRun": {
+          "type": "object",
+          "description": "Best single-run records"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the save document was first created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last save update"
+        }
+      },
+      "required": [
+        "ownerId",
+        "version",
+        "coins",
+        "selectedVehicle",
+        "selectedMap",
+        "selectedPower",
+        "selectedCharacter",
+        "activePowerSlot",
+        "muted",
+        "settings",
+        "unlockedMaps",
+        "unlockedCharacters",
+        "vehicles",
+        "bestByMap",
+        "stats",
+        "claimedChallenges",
+        "bestSingleRun",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RaceRoom": {
+      "title": "RaceRoom",
+      "description": "Live two-player co-op / duel racing room identified by a 6-character invite code (no PII).",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$"
+        },
+        "hostUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "hostName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "hostVehicle": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "hostCharacter": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "hostDistance": { "type": "number" },
+        "hostY": { "type": "number" },
+        "hostAngle": { "type": "number" },
+        "hostSpeed": { "type": "number" },
+        "hostStatus": { "type": "string", "enum": ["waiting", "racing", "crashed"] },
+        "guestUid": { "type": "string", "maxLength": 128 },
+        "guestName": { "type": "string", "maxLength": 40 },
+        "guestVehicle": { "type": "string", "maxLength": 40 },
+        "guestCharacter": { "type": "string", "maxLength": 40 },
+        "guestDistance": { "type": "number" },
+        "guestY": { "type": "number" },
+        "guestAngle": { "type": "number" },
+        "guestSpeed": { "type": "number" },
+        "guestStatus": { "type": "string", "enum": ["empty", "waiting", "racing", "crashed"] },
+        "mapId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["lobby", "racing", "finished", "expired"] },
+        "raceSeq": { "type": "number" },
+        "expiresAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomCode",
+        "hostUid",
+        "hostName",
+        "hostVehicle",
+        "hostCharacter",
+        "hostDistance",
+        "hostY",
+        "hostAngle",
+        "hostSpeed",
+        "hostStatus",
+        "guestUid",
+        "guestName",
+        "guestVehicle",
+        "guestCharacter",
+        "guestDistance",
+        "guestY",
+        "guestAngle",
+        "guestSpeed",
+        "guestStatus",
+        "mapId",
+        "status",
+        "raceSeq",
+        "expiresAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomSignal": {
+      "title": "RoomSignal",
+      "description": "Ephemeral WebRTC signaling message (SDP offer/answer, ICE candidate, hangup, or mic state) exchanged between the two members of a RaceRoom.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": { "type": "string", "enum": ["host", "guest"] },
+        "type": { "type": "string", "enum": ["offer", "answer", "ice", "hangup", "mic"] },
+        "payload": { "type": "string", "maxLength": 8192 },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "senderUid",
+        "role",
+        "type",
+        "payload",
+        "sessionId",
+        "createdAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/playerSaves/{userId}",
+        "schema": "PlayerSave",
+        "description": "Single private cloud save document per authenticated Google user"
+      },
+      {
+        "path": "/raceRooms/{roomCode}",
+        "schema": "RaceRoom",
+        "description": "Live two-player friend invite racing room (no PII stored)"
+      },
+      {
+        "path": "/raceRooms/{roomCode}/signals/{signalId}",
+        "schema": "RoomSignal",
+        "description": "Ephemeral WebRTC voice signaling messages restricted to room host and guest"
+      }
+    ]
+  }
+}
